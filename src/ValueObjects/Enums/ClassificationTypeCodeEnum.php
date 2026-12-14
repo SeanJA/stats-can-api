@@ -23,6 +23,7 @@ enum ClassificationTypeCodeEnum: int
     case CIP2016VCANNABIS = 68;
     case CIP2016VCANNABISPRIMARY = 69;
     case CIP2021 = 86;
+    case CIP2021VALTERNATIVE = 89;
     case CIP2021VARCANNABISSTEMANDBHASE = 84;
     case CIP2021VARPG = 80;
     case CIP2021VARSTEMANDBHASE = 81;
@@ -42,11 +43,14 @@ enum ClassificationTypeCodeEnum: int
     case IOIC2011LINK1997 = 13;
     case IOIC2016LINK1961 = 57;
     case IOIC2016SUMMARY = 62;
+    case IOIC2022LINK1961 = 90;
+    case IOIC2022SUMMARY = 91;
     case LFSNOC2021 = 76;
     case LFSSPEC = 14;
     case LFSSPEC2007 = 15;
     case LFSSPEC2012 = 39;
     case LFSSPEC2017 = 71;
+    case LFSSPEC2022 = 88;
     case MINORITY2015 = 59;
     case NAICS = 78;
     case NAICS1997 = 16;
