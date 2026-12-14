@@ -14,11 +14,24 @@ use Symfony\Component\Cache\Adapter\FilesystemAdapter;
 
 require __DIR__ . '/vendor/autoload.php';
 
-// If PHP has no curl.cainfo/openssl.cafile configured (common on Windows),
-// point Guzzle at a CA bundle via CURL_CA_BUNDLE / SSL_CERT_FILE or
-// ['verify' => '/path/to/cacert.pem']. Do not disable TLS verification.
-$caBundle = getenv('CURL_CA_BUNDLE') ?: getenv('SSL_CERT_FILE');
-$guzzleOptions = is_string($caBundle) && $caBundle !== '' ? ['verify' => $caBundle] : [];
+// PHP on Windows often has no curl.cainfo/openssl.cafile configured. Point
+// Guzzle at a CA bundle instead of disabling TLS certificate verification.
+$caBundleCandidates = [
+    getenv('CURL_CA_BUNDLE') ?: null,
+    getenv('SSL_CERT_FILE') ?: null,
+    __DIR__ . '/cacert.pem',
+    'C:\\Program Files\\Git\\mingw64\\etc\\ssl\\certs\\ca-bundle.crt',
+    'C:\\Program Files\\Git\\usr\\ssl\\certs\\ca-bundle.crt',
+    '/etc/ssl/certs/ca-certificates.crt',
+    '/etc/ssl/cert.pem',
+];
+$guzzleOptions = [];
+foreach ($caBundleCandidates as $caBundle) {
+    if (is_string($caBundle) && $caBundle !== '' && is_file($caBundle)) {
+        $guzzleOptions['verify'] = $caBundle;
+        break;
+    }
+}
 
 // setup the client
 $client = new Client(
