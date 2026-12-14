@@ -1,8 +1,11 @@
 <?php
 
+declare(strict_types=1);
+
 namespace SeanJA\StatsCanAPI\ValueObjects\Dimensions;
 
 use SeanJA\StatsCanAPI\Interfaces\Deserializable;
+use SeanJA\StatsCanAPI\Support\ArrayDeserializer;
 
 class Dimension implements Deserializable
 {
@@ -18,17 +21,23 @@ class Dimension implements Deserializable
 
     #[\Override] public static function deserialize(array $data): static
     {
-        if (isset($data['hasUOM'])) {
-            $data['hasUom'] = $data['hasUOM'];
+        if (array_key_exists('hasUOM', $data)) {
+            $data['hasUom'] = (bool)$data['hasUOM'];
             unset($data['hasUOM']);
         }
+        if (isset($data['hasUom'])) {
+            $data['hasUom'] = (bool)$data['hasUom'];
+        }
+        $data['dimensionNameEn'] = (string)$data['dimensionNameEn'];
+        $data['dimensionNameFr'] = (string)$data['dimensionNameFr'];
+        $data['dimensionPositionId'] = (int)$data['dimensionPositionId'];
         if (isset($data['member'])) {
             $data['member'] = array_map(function (array $member) {
                 return Member::deserialize($member);
             }, $data['member']);
         }
         return new static(
-            ...$data
+            ...ArrayDeserializer::filterConstructorArgs(static::class, $data)
         );
     }
 }

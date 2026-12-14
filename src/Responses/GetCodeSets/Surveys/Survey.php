@@ -1,8 +1,11 @@
 <?php
 
+declare(strict_types=1);
+
 namespace SeanJA\StatsCanAPI\Responses\GetCodeSets\Surveys;
 
 use SeanJA\StatsCanAPI\Interfaces\Deserializable;
+use SeanJA\StatsCanAPI\Support\ArrayDeserializer;
 
 class Survey implements Deserializable
 {
@@ -16,6 +19,9 @@ class Survey implements Deserializable
 
     #[\Override] public static function deserialize(array $data): static
     {
-        return new static(...$data);
+        $data['surveyCode'] = (int)$data['surveyCode'];
+        $data['surveyEn'] = (string)$data['surveyEn'];
+        $data['surveyFr'] = (string)$data['surveyFr'];
+        return new static(...ArrayDeserializer::filterConstructorArgs(static::class, $data));
     }
 }

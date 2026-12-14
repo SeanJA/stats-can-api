@@ -3,6 +3,5 @@ composer.phar
 test.php
 .idea
 .phpunit.cache
-/composer.lock
 /coverage/
 /scripts/cache/

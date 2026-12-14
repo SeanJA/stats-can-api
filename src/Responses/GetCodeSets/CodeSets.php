@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace SeanJA\StatsCanAPI\Responses\GetCodeSets;
 
 use SeanJA\StatsCanAPI\Interfaces\Deserializable;
@@ -38,17 +40,17 @@ class CodeSets implements ResponseInterface, Deserializable
     #[\Override] public static function deserialize(array $data): static
     {
         return new static(
-            scalars: Scalars::deserialize($data['scalar']),
-            frequencies: Frequencies::deserialize($data['frequency']),
-            symbols: Symbols::deserialize($data['symbol']),
-            statuses: Statuses::deserialize($data['status']),
-            uoms: UOMS::deserialize($data['uom']),
-            surveys: Surveys::deserialize($data['survey']),
-            subjects: Subjects::deserialize($data['subject']),
-            classificationTypes: ClassificationTypes::deserialize($data['classificationType']),
-            securityLevels: SecurityLevels::deserialize($data['securityLevel']),
-            terminateds: Terminateds::deserialize($data['terminated']),
-            wdsResponseStatuses: WDSResponseStatuses::deserialize($data['wdsResponseStatus']),
+            scalars: Scalars::deserialize($data['scalar'] ?? []),
+            frequencies: Frequencies::deserialize($data['frequency'] ?? []),
+            symbols: Symbols::deserialize($data['symbol'] ?? []),
+            statuses: Statuses::deserialize($data['status'] ?? []),
+            uoms: UOMS::deserialize($data['uom'] ?? []),
+            surveys: Surveys::deserialize($data['survey'] ?? []),
+            subjects: Subjects::deserialize($data['subject'] ?? []),
+            classificationTypes: ClassificationTypes::deserialize($data['classificationType'] ?? []),
+            securityLevels: SecurityLevels::deserialize($data['securityLevel'] ?? []),
+            terminateds: Terminateds::deserialize($data['terminated'] ?? []),
+            wdsResponseStatuses: WDSResponseStatuses::deserialize($data['wdsResponseStatus'] ?? []),
         );
     }
 

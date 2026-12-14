@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace SeanJA\StatsCanAPI\ValueObjects\Enums;
 enum ClassificationTypeCodeEnum: int
 {

@@ -1,8 +1,11 @@
 <?php
 
+declare(strict_types=1);
+
 namespace SeanJA\StatsCanAPI\Responses;
 
 use SeanJA\StatsCanAPI\Interfaces\Deserializable;
+use SeanJA\StatsCanAPI\Support\ArrayDeserializer;
 
 class DownloadableFile implements ResponseInterface, Deserializable
 {
@@ -21,6 +24,7 @@ class DownloadableFile implements ResponseInterface, Deserializable
 
     #[\Override] public static function deserialize(array $data): static
     {
-        return new static(...$data);
+        $data['uri'] = (string)$data['uri'];
+        return new static(...ArrayDeserializer::filterConstructorArgs(static::class, $data));
     }
 }

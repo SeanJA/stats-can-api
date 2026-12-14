@@ -39,6 +39,18 @@ class ProductIdTest extends TestCase
         new ProductId(1234567);
     }
 
+    public function testCantConstructNineDigitProductId()
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        new ProductId(100000000);
+    }
+
+    public function testCantConstructNegativeProductId()
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        new ProductId(-12345678);
+    }
+
     public function testToStringShort()
     {
         $productId = new ProductId(12345678);

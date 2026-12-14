@@ -1,8 +1,11 @@
 <?php
 
+declare(strict_types=1);
+
 namespace SeanJA\StatsCanAPI\Responses\GetCodeSets\Frequencies;
 
 use SeanJA\StatsCanAPI\Interfaces\Deserializable;
+use SeanJA\StatsCanAPI\Support\ArrayDeserializer;
 
 class Frequency implements Deserializable
 {
@@ -16,6 +19,9 @@ class Frequency implements Deserializable
 
     #[\Override] public static function deserialize(array $data): static
     {
-        return new static(...$data);
+        $data['frequencyCode'] = (int)$data['frequencyCode'];
+        $data['frequencyDescEn'] = (string)$data['frequencyDescEn'];
+        $data['frequencyDescFr'] = (string)$data['frequencyDescFr'];
+        return new static(...ArrayDeserializer::filterConstructorArgs(static::class, $data));
     }
 }

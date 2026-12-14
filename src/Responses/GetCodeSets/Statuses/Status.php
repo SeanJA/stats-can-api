@@ -1,8 +1,11 @@
 <?php
 
+declare(strict_types=1);
+
 namespace SeanJA\StatsCanAPI\Responses\GetCodeSets\Statuses;
 
 use SeanJA\StatsCanAPI\Interfaces\Deserializable;
+use SeanJA\StatsCanAPI\Support\ArrayDeserializer;
 
 class Status implements Deserializable
 {
@@ -18,6 +21,11 @@ class Status implements Deserializable
 
     #[\Override] public static function deserialize(array $data): static
     {
-        return new static(...$data);
+        $data['statusCode'] = (int)$data['statusCode'];
+        $data['statusRepresentationEn'] = isset($data['statusRepresentationEn']) ? (string)$data['statusRepresentationEn'] : null;
+        $data['statusRepresentationFr'] = isset($data['statusRepresentationFr']) ? (string)$data['statusRepresentationFr'] : null;
+        $data['statusDescEn'] = (string)$data['statusDescEn'];
+        $data['statusDescFr'] = (string)$data['statusDescFr'];
+        return new static(...ArrayDeserializer::filterConstructorArgs(static::class, $data));
     }
 }

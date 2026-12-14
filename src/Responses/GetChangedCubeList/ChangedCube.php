@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace SeanJA\StatsCanAPI\Responses\GetChangedCubeList;
 
 use SeanJA\StatsCanAPI\ValueObjects\ProductId;
@@ -19,12 +21,12 @@ class ChangedCube
      * @return self
      * @throws \Exception
      */
-    public static function deserialize(array $data)
+    public static function deserialize(array $data): self
     {
         return new self(
-            $data['responseStatusCode'],
-            new ProductId($data['productId']),
-            new \DateTimeImmutable($data['releaseTime'])
+            (int)$data['responseStatusCode'],
+            new ProductId((int)$data['productId']),
+            new \DateTimeImmutable((string)$data['releaseTime'])
         );
     }
 }

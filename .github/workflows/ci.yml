@@ -1,33 +1,35 @@
-name: sourcetoad/phpunit-coverage-action
-on: push
+name: CI
+on:
+  push:
+  pull_request:
 
 jobs:
   test:
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@v2
+      - uses: actions/checkout@v4
 
       - name: Get Composer Cache Directory
         id: composer-cache
-        run: echo "::set-output name=dir::$(composer config cache-files-dir)"
+        run: echo "dir=$(composer config cache-files-dir)" >> "$GITHUB_OUTPUT"
 
-      - uses: actions/cache@v2
+      - uses: actions/cache@v4
         with:
           path: ${{ steps.composer-cache.outputs.dir }}
-          key: ${{ runner.os }}-composer-${{ hashFiles('**/composer.lock') }}
+          key: ${{ runner.os }}-composer-${{ hashFiles('**/composer.lock', '**/composer.json') }}
           restore-keys: ${{ runner.os }}-composer-
 
       - name: Setup PHP
         uses: shivammathur/setup-php@v2
         with:
           php-version: 8.3
-          extensions: dom, bcmath
+          extensions: dom, bcmath, simplexml
           coverage: xdebug
 
       - name: Install dependencies
         working-directory: ./
-        run: composer install --no-suggest --no-interaction --optimize-autoloader
+        run: composer install --no-interaction --optimize-autoloader
 
       - name: Run tests
         working-directory: ./
@@ -39,10 +41,3 @@ jobs:
           clover_report_path: ./output.xml
           min_coverage_percent: 100
           fail_build_on_under: true
-
-      - name: Coverage Test (Fail)
-        uses: ./
-        with:
-          clover_report_path: ./output.xml
-          min_coverage_percent: 100
-          fail_build_on_under: false

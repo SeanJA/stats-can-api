@@ -2,6 +2,7 @@
 
 namespace Tests\SeanJA\StatsCanAPI;
 
+use GuzzleHttp\Psr7\Response;
 use SeanJA\StatsCanAPI\Client;
 use SeanJA\StatsCanAPI\Exceptions\NotImplementedException;
 use SeanJA\StatsCanAPI\Exceptions\RequestException;
@@ -40,6 +41,92 @@ class ClientTest extends TestCase
         $client = new Client($guzzle);
         $this->expectException(RequestException::class);
         $client->getAllCubesList();
+    }
+
+    public function testInvalidJsonResponseThrowsRequestException()
+    {
+        $guzzle = $this->mockGuzzleClient('<html>not json</html>');
+        $client = new Client($guzzle);
+
+        $this->expectException(RequestException::class);
+        $this->expectExceptionMessage('Invalid JSON response');
+        $client->getAllCubesList();
+    }
+
+    public function testNonArrayJsonResponseThrowsRequestException()
+    {
+        $guzzle = $this->mockGuzzleClient('"unexpected"');
+        $client = new Client($guzzle);
+
+        $this->expectException(RequestException::class);
+        $this->expectExceptionMessage('expected a JSON object or array');
+        $client->getAllCubesList();
+    }
+
+    public function testApiFailedStatusThrowsRequestException()
+    {
+        $guzzle = $this->mockGuzzleClient(json_encode([
+            'status' => 'FAILED',
+            'object' => 'Invalid product id',
+        ]));
+        $client = new Client($guzzle);
+
+        $this->expectException(RequestException::class);
+        $this->expectExceptionMessage('WDS API request failed with status FAILED: Invalid product id');
+        $client->getFullTableDownloadCSV(33100302);
+    }
+
+    public function testApiFailedStatusInsideListThrowsRequestException()
+    {
+        $guzzle = $this->mockGuzzleClient(json_encode([[
+            'status' => 'FAILED',
+            'object' => null,
+        ]]));
+        $client = new Client($guzzle);
+
+        $this->expectException(RequestException::class);
+        $this->expectExceptionMessage('WDS API request failed with status FAILED');
+        $client->getDataFromCubePidCoordinateAndLatestNPeriods(
+            35100003,
+            new Coordinate(1, 12),
+            3
+        );
+    }
+
+    public function testNonZeroResponseStatusCodeThrowsRequestException()
+    {
+        $guzzle = $this->mockGuzzleClient(json_encode([[
+            'status' => 'SUCCESS',
+            'object' => [
+                'responseStatusCode' => 1,
+                'productId' => 35100003,
+                'coordinate' => '1.12.0.0.0.0.0.0.0.0',
+                'vectorId' => 0,
+                'vectorDataPoint' => [],
+            ],
+        ]]));
+        $client = new Client($guzzle);
+
+        $this->expectException(RequestException::class);
+        $this->expectExceptionMessage('response status code 1');
+        $client->getDataFromCubePidCoordinateAndLatestNPeriods(
+            35100003,
+            new Coordinate(1, 12),
+            3
+        );
+    }
+
+    public function testSuccessStatusWithoutObjectThrowsRequestException()
+    {
+        $guzzle = $this->mockGuzzleClient(json_encode([
+            'status' => 'SUCCESS',
+            'object' => null,
+        ]));
+        $client = new Client($guzzle);
+
+        $this->expectException(RequestException::class);
+        $this->expectExceptionMessage('successful status but no response object');
+        $client->getFullTableDownloadCSV(33100302);
     }
 
     public function testGetDataFromVectorsAndLatestNPeriods()
@@ -245,7 +332,40 @@ class ClientTest extends TestCase
             guzzle: $guzzle,
             cache: new ArrayAdapter()
         );
-        $result = $client->getAllCubesListLite();
-        $this->assertInstanceOf(AllCubesListLite::class, $result);
+        $firstResult = $client->getAllCubesListLite();
+        // The MockHandler only contains one response. A second call would
+        // throw if the cache did not serve it.
+        $secondResult = $client->getAllCubesListLite();
+
+        $this->assertInstanceOf(AllCubesListLite::class, $firstResult);
+        $this->assertInstanceOf(AllCubesListLite::class, $secondResult);
+        $this->assertSame(
+            $firstResult[0]->cubeTitleEn,
+            $secondResult[0]->cubeTitleEn
+        );
+    }
+
+    public function testCacheKeySeparatesDifferentPostRequestBodies()
+    {
+        $firstResponse = json_encode([[
+            'status' => 'SUCCESS',
+            'object' => ['responseStatusCode' => 0, 'productId' => 11111111],
+        ]]);
+        $secondResponse = json_encode([[
+            'status' => 'SUCCESS',
+            'object' => ['responseStatusCode' => 0, 'productId' => 22222222],
+        ]]);
+
+        $guzzle = $this->mockGuzzleClientWithResponses([
+            new Response(200, [], $firstResponse),
+            new Response(200, [], $secondResponse),
+        ]);
+        $client = new Client(guzzle: $guzzle, cache: new ArrayAdapter());
+
+        $first = $client->send(new \SeanJA\StatsCanAPI\Requests\GetCubeMetadata(11111111));
+        $second = $client->send(new \SeanJA\StatsCanAPI\Requests\GetCubeMetadata(22222222));
+
+        $this->assertSame(11111111, $first[0]['object']['productId']);
+        $this->assertSame(22222222, $second[0]['object']['productId']);
     }
 }

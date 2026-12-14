@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace SeanJA\StatsCanAPI\Responses\GetCodeSets\WDSResponseStatuses;
 
 use Ramsey\Collection\AbstractCollection;

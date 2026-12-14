@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace SeanJA\StatsCanAPI\ValueObjects;
 
 use SeanJA\StatsCanAPI\Interfaces\Deserializable;
@@ -50,15 +52,31 @@ class Coordinate implements \JsonSerializable, Deserializable
 
     public static function deserialize(mixed $data): static
     {
-        $data = explode('.', $data);
-        $data = array_map(function ($data) {
-            return (int)$data;
-        }, $data);
+        if (!is_string($data)) {
+            throw new \InvalidArgumentException('coordinate must be a dot-separated string');
+        }
+
+        $segments = explode('.', $data);
+        if (count($segments) > 10) {
+            throw new \InvalidArgumentException('coordinate cannot have more than 10 dimensions');
+        }
+        foreach ($segments as $segment) {
+            if (!ctype_digit($segment)) {
+                throw new \InvalidArgumentException('coordinate segments must be non-negative integers');
+            }
+        }
+
+        $data = array_map(function ($segment) {
+            return (int)$segment;
+        }, $segments);
         return new static(...$data);
     }
 
     public function setDimension(int $dimensionPosition, int $memberId): void
     {
+        if ($dimensionPosition < 1 || $dimensionPosition > 10) {
+            throw new \InvalidArgumentException('dimension position must be between 1 and 10');
+        }
         $position = 'dimension' . $dimensionPosition;
         $this->$position = $memberId;
     }

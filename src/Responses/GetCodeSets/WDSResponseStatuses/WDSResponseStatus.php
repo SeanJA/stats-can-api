@@ -1,8 +1,11 @@
 <?php
 
+declare(strict_types=1);
+
 namespace SeanJA\StatsCanAPI\Responses\GetCodeSets\WDSResponseStatuses;
 
 use SeanJA\StatsCanAPI\Interfaces\Deserializable;
+use SeanJA\StatsCanAPI\Support\ArrayDeserializer;
 
 class WDSResponseStatus implements Deserializable
 {
@@ -16,6 +19,9 @@ class WDSResponseStatus implements Deserializable
 
     #[\Override] public static function deserialize(array $data): static
     {
-        return new static(...$data);
+        $data['codeId'] = (int)$data['codeId'];
+        $data['codeTextEn'] = (string)$data['codeTextEn'];
+        $data['codeTextFr'] = (string)$data['codeTextFr'];
+        return new static(...ArrayDeserializer::filterConstructorArgs(static::class, $data));
     }
 }

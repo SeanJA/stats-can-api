@@ -2,7 +2,6 @@
 
 // used to generate the enums, but
 
-use GuzzleHttp\RequestOptions;
 use SeanJA\StatsCanAPI\Client;
 use GuzzleHttp\Client as GuzzleClient;
 use SeanJA\StatsCanAPI\Responses\GetAllCubesList\Cube;
@@ -14,9 +13,7 @@ require __DIR__ . '/../vendor/autoload.php';
 require __DIR__ . '/functions.php';
 
 $client = new Client(
-    guzzle: new GuzzleClient([
-        RequestOptions::VERIFY => false
-    ]),
+    guzzle: new GuzzleClient(),
     cache: new FilesystemAdapter('', 0, __DIR__ . '/cache')
 );
 
@@ -24,6 +21,7 @@ $client = new Client(
 function writeEnumFile($array)
 {
     $text = '<?php' . PHP_EOL . PHP_EOL;
+    $text .= 'declare(strict_types=1);' . PHP_EOL . PHP_EOL;
     $text .= 'namespace SeanJA\StatsCanAPI\ValueObjects\Enums;' . PHP_EOL;
     $text .= 'enum ProductIdEnum: int' . PHP_EOL;
     $text .= '{' . PHP_EOL;

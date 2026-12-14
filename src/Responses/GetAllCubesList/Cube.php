@@ -1,10 +1,11 @@
 <?php
 
+declare(strict_types=1);
+
 namespace SeanJA\StatsCanAPI\Responses\GetAllCubesList;
 
 use DateTimeImmutable;
 
-use SeanJA\StatsCanAPI\ValueObjects\Dimensions\Dimension;
 use SeanJA\StatsCanAPI\ValueObjects\Dimensions\Dimensions;
 use SeanJA\StatsCanAPI\ValueObjects\ProductId;
 
@@ -37,18 +38,18 @@ class Cube
     public static function deserialize(array $data): self
     {
         return new self(
-            new ProductId($data['productId']),
-            $data['cansimId'],
-            $data['cubeTitleEn'],
-            $data['cubeTitleFr'],
-            new DateTimeImmutable($data['cubeStartDate']),
-            new DateTimeImmutable($data['cubeEndDate']),
-            new DateTimeImmutable($data['releaseTime']),
-            $data['archived'] === "1",
-            (array)$data['subjectCode'],
-            (array)$data['surveyCode'],
-            $data['frequencyCode'],
-            $data['corrections'],
+            new ProductId((int)$data['productId']),
+            $data['cansimId'] !== null ? (string)$data['cansimId'] : null,
+            (string)$data['cubeTitleEn'],
+            (string)$data['cubeTitleFr'],
+            new DateTimeImmutable((string)$data['cubeStartDate']),
+            new DateTimeImmutable((string)$data['cubeEndDate']),
+            new DateTimeImmutable((string)$data['releaseTime']),
+            $data['archived'] === "1" || $data['archived'] === 1 || $data['archived'] === true,
+            (array)($data['subjectCode'] ?? []),
+            (array)($data['surveyCode'] ?? []),
+            (int)$data['frequencyCode'],
+            (array)($data['corrections'] ?? []),
             isset($data['dimensions']) ? Dimensions::deserialize($data['dimensions']) : null
         );
     }
