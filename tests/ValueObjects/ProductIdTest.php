@@ -74,4 +74,34 @@ class ProductIdTest extends TestCase
         $productId = new ProductId(1234567890);
         $this->assertEquals(1234567890, json_encode($productId));
     }
+
+    public function testShortProductIdHasNullTableOrCube()
+    {
+        $productId = new ProductId(99999999);
+
+        $this->assertSame('99999999', (string)$productId);
+        $this->assertNull($productId->tableOrCube);
+        $this->assertSame('99', $productId->subject);
+        $this->assertSame('99', $productId->productType);
+        $this->assertSame('9999', $productId->sequentialNumbers);
+        $this->assertSame('99999999', json_encode($productId));
+    }
+
+    public function testLongProductIdIncludesTableOrCube()
+    {
+        $productId = new ProductId(1000000000);
+
+        $this->assertSame('1000000000', (string)$productId);
+        $this->assertSame('10', $productId->subject);
+        $this->assertSame('00', $productId->productType);
+        $this->assertSame('0000', $productId->sequentialNumbers);
+        $this->assertSame('00', $productId->tableOrCube);
+        $this->assertSame('1000000000', json_encode($productId));
+    }
+
+    public function testZeroIsRejectedAsTooShort()
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        new ProductId(0);
+    }
 }

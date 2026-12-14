@@ -323,6 +323,93 @@ class ClientTest extends TestCase
         );
     }
 
+    public function testRequestExceptionPreservesGuzzleErrorDetails()
+    {
+        $guzzle = $this->mockGuzzleClient('', 404);
+        $client = new Client($guzzle);
+
+        try {
+            $client->getAllCubesList();
+            $this->fail('Expected RequestException was not thrown');
+        } catch (RequestException $e) {
+            $this->assertSame(404, $e->getCode());
+            $this->assertInstanceOf(
+                \GuzzleHttp\Exception\GuzzleException::class,
+                $e->getPrevious()
+            );
+        }
+    }
+
+    public function testApiFailedStatusWithArrayDetailIncludesJsonInMessage()
+    {
+        $guzzle = $this->mockGuzzleClient(json_encode([
+            'status' => 'FAILED',
+            'object' => ['error' => 'bad request'],
+        ]));
+        $client = new Client($guzzle);
+
+        $this->expectException(RequestException::class);
+        $this->expectExceptionMessage('{"error":"bad request"}');
+        $client->getFullTableDownloadCSV(33100302);
+    }
+
+    public function testSuccessStatusWithMissingObjectKeyThrowsRequestException()
+    {
+        $guzzle = $this->mockGuzzleClient(json_encode([
+            'status' => 'SUCCESS',
+        ]));
+        $client = new Client($guzzle);
+
+        $this->expectException(RequestException::class);
+        $this->expectExceptionMessage('successful status but no response object');
+        $client->getFullTableDownloadCSV(33100302);
+    }
+
+    public function testApiErrorStatusIsNotCached()
+    {
+        $guzzle = $this->mockGuzzleClientWithResponses([
+            new Response(200, [], json_encode([
+                'status' => 'FAILED',
+                'object' => 'temporary failure',
+            ])),
+            new Response(200, [], json_encode([
+                'status' => 'SUCCESS',
+                'object' => 'https://www150.statcan.gc.ca/n1/tbl/csv/33100302-eng.zip',
+            ])),
+        ]);
+        $client = new Client(guzzle: $guzzle, cache: new ArrayAdapter());
+
+        try {
+            $client->getFullTableDownloadCSV(33100302);
+            $this->fail('Expected RequestException was not thrown');
+        } catch (RequestException $e) {
+            $this->assertStringContainsString('temporary failure', $e->getMessage());
+        }
+
+        $result = $client->getFullTableDownloadCSV(33100302);
+        $this->assertSame(
+            'https://www150.statcan.gc.ca/n1/tbl/csv/33100302-eng.zip',
+            $result->uri
+        );
+    }
+
+    public function testGetTtlReturnsPositiveInterval()
+    {
+        $client = new class(new \GuzzleHttp\Client()) extends Client {
+            public function exposeTtl(): \DateInterval
+            {
+                return $this->getTTL('send', []);
+            }
+        };
+
+        $ttl = $client->exposeTtl();
+        $seconds = ($ttl->days * 86400) + ($ttl->h * 3600) + ($ttl->i * 60) + $ttl->s;
+
+        $this->assertSame(0, $ttl->invert);
+        $this->assertGreaterThan(0, $seconds);
+        $this->assertLessThanOrEqual((32 * 3600) + (30 * 60), $seconds);
+    }
+
     public function testWithCache()
     {
         $guzzle = $this->mockGuzzleClient(

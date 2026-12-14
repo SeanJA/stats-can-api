@@ -19,7 +19,7 @@ function stripAccents(string $str): string
 
 function normalizeDescription(?string $description): string
 {
-    if (empty($description)) {
+    if ($description === null || trim($description) === '') {
         $description = 'NONE';
     }
     $description = stripAccents($description);

@@ -76,4 +76,53 @@ class CoordinateTest extends TestCase
         $this->expectException(\InvalidArgumentException::class);
         Coordinate::deserialize('1.test.0.0.0.0.0.0.0.0');
     }
+
+    public function testDefaultCoordinateIsAllZeroes()
+    {
+        $this->assertSame(
+            '0.0.0.0.0.0.0.0.0.0',
+            (new Coordinate())->getValue()
+        );
+    }
+
+    public function testJsonSerializeReturnsCoordinateString()
+    {
+        $coordinate = new Coordinate(1, 12, 3);
+
+        $this->assertSame('1.12.3.0.0.0.0.0.0.0', $coordinate->jsonSerialize());
+        $this->assertSame('"1.12.3.0.0.0.0.0.0.0"', json_encode($coordinate));
+    }
+
+    public function testDeserializePadsMissingDimensionsWithZeroes()
+    {
+        $coordinate = Coordinate::deserialize('1.12');
+
+        $this->assertSame('1.12.0.0.0.0.0.0.0.0', $coordinate->getValue());
+    }
+
+    public function testDeserializeRejectsNegativeDimension()
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        Coordinate::deserialize('-1.0.0.0.0.0.0.0.0.0');
+    }
+
+    public function testDeserializeRejectsNonStringInput()
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        Coordinate::deserialize(123);
+    }
+
+    public function testDeserializeRejectsEmptySegment()
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        Coordinate::deserialize('1..0.0.0.0.0.0.0.0');
+    }
+
+    public function testSetDimensionPositionOne()
+    {
+        $coordinate = new Coordinate();
+        $coordinate->setDimension(1, 42);
+
+        $this->assertSame('42.0.0.0.0.0.0.0.0.0', $coordinate->getValue());
+    }
 }
