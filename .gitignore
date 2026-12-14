@@ -4,4 +4,5 @@ test.php
 .idea
 .phpunit.cache
 /coverage/
+/cache/
 /scripts/cache/
