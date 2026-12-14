@@ -14,9 +14,15 @@ use Symfony\Component\Cache\Adapter\FilesystemAdapter;
 
 require __DIR__ . '/vendor/autoload.php';
 
+// If PHP has no curl.cainfo/openssl.cafile configured (common on Windows),
+// point Guzzle at a CA bundle via CURL_CA_BUNDLE / SSL_CERT_FILE or
+// ['verify' => '/path/to/cacert.pem']. Do not disable TLS verification.
+$caBundle = getenv('CURL_CA_BUNDLE') ?: getenv('SSL_CERT_FILE');
+$guzzleOptions = is_string($caBundle) && $caBundle !== '' ? ['verify' => $caBundle] : [];
+
 // setup the client
 $client = new Client(
-    guzzle: new GuzzleClient(),
+    guzzle: new GuzzleClient($guzzleOptions),
     cache: new FilesystemAdapter('', 0, __DIR__ . '/cache')
 );
 
