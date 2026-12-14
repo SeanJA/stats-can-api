@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace SeanJA\StatsCanAPI\ValueObjects;
 
 use JsonSerializable;
@@ -18,17 +20,26 @@ class ProductId implements JsonSerializable
         public readonly int $value
     )
     {
-        if (strlen($this->value) > 10) {
+        if ($this->value < 0) {
+            throw new \InvalidArgumentException('product id must be a positive number');
+        }
+
+        $productId = (string)$this->value;
+        if (strlen($productId) > 10) {
             throw new \InvalidArgumentException('product id must be less than 10 digits long');
         }
-        if (strlen($this->value) < 8) {
+        if (strlen($productId) < 8) {
             throw new \InvalidArgumentException('product id must be at least 8 digits long');
         }
-        $this->subject = substr($this->value, 0, 2);
-        $this->productType = substr($this->value, 2, 2);
-        $this->sequentialNumbers = substr($this->value, 4, 4);
-        if (strlen($this->value) === 10) {
-            $this->tableOrCube = substr($this->value, 8, 2);
+        if (strlen($productId) !== 8 && strlen($productId) !== 10) {
+            throw new \InvalidArgumentException('product id must be 8 or 10 digits long');
+        }
+
+        $this->subject = substr($productId, 0, 2);
+        $this->productType = substr($productId, 2, 2);
+        $this->sequentialNumbers = substr($productId, 4, 4);
+        if (strlen($productId) === 10) {
+            $this->tableOrCube = substr($productId, 8, 2);
         } else {
             $this->tableOrCube = null;
         }
@@ -41,14 +52,9 @@ class ProductId implements JsonSerializable
 
     public function __toString(): string
     {
-        return implode(
-            '',
-            [
-                $this->subject,
-                $this->productType,
-                $this->sequentialNumbers,
-                $this->tableOrCube
-            ]
-        );
+        return $this->subject
+            . $this->productType
+            . $this->sequentialNumbers
+            . ($this->tableOrCube ?? '');
     }
 }

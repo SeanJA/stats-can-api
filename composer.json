@@ -28,6 +28,11 @@
         "ramsey/collection": "^2.0"
 
     },
+    "config": {
+        "platform": {
+            "php": "8.3.0"
+        }
+    },
     "scripts": {
         "coverage": "phpunit --coverage-html=./coverage --coverage-text"
     },

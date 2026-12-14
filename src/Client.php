@@ -1,13 +1,16 @@
 <?php
 
+declare(strict_types=1);
+
 namespace SeanJA\StatsCanAPI;
 
 use DateInterval;
+use DateTimeImmutable;
 use DateTimeInterface;
+use DateTimeZone;
 use GuzzleHttp\ClientInterface;
-use GuzzleHttp\Exception\ClientException;
 use GuzzleHttp\Exception\GuzzleException;
-use GuzzleHttp\Exception\RequestException as GuzzleRequestException;
+use JsonException;
 use Psr\Cache\CacheItemPoolInterface;
 use Psr\Cache\InvalidArgumentException;
 use Psr\Log\LoggerInterface;
@@ -71,8 +74,9 @@ class Client
         array  $args
     ): DateInterval
     {
-        $now = new \DateTimeImmutable();
-        $date = new \DateTimeImmutable('tomorrow 8:30AM EST');
+        $timezone = new DateTimeZone('America/Toronto');
+        $now = new DateTimeImmutable('now', $timezone);
+        $date = new DateTimeImmutable('tomorrow 08:30', $timezone);
         return $now->diff($date);
     }
 
@@ -287,12 +291,69 @@ class Client
         return $this->remember(function () use ($request) {
             try {
                 $result = $this->guzzle->send($request());
-                $result->getBody()->rewind();
-                $contents = $result->getBody()->getContents();
-                return json_decode($contents, true);
-            } catch (GuzzleRequestException|ClientException|GuzzleException $e) {
-                throw new RequestException($e->getMessage(), $e->getCode(), $e);
+            } catch (GuzzleException $e) {
+                throw new RequestException($e->getMessage(), (int)$e->getCode(), $e);
             }
+
+            $result->getBody()->rewind();
+            $contents = $result->getBody()->getContents();
+
+            try {
+                $decoded = json_decode($contents, true, 512, JSON_THROW_ON_ERROR);
+            } catch (JsonException $e) {
+                throw new RequestException('Invalid JSON response from WDS API: ' . $e->getMessage(), 0, $e);
+            }
+
+            if (!is_array($decoded)) {
+                throw new RequestException('Unexpected WDS API response: expected a JSON object or array');
+            }
+
+            $this->assertSuccessfulResponse($decoded);
+
+            return $decoded;
         });
+    }
+
+    /**
+     * Throw a RequestException when the WDS API reports a failed response at
+     * either the top level or inside an individual result item.
+     */
+    private function assertSuccessfulResponse(array $response): void
+    {
+        if (array_key_exists('status', $response) && is_string($response['status'])) {
+            if (strtoupper($response['status']) !== 'SUCCESS') {
+                $detail = $response['object'] ?? $response['message'] ?? null;
+                if (is_array($detail)) {
+                    $detail = json_encode($detail);
+                }
+                $message = 'WDS API request failed with status ' . $response['status'];
+                if (is_string($detail) && $detail !== '') {
+                    $message .= ': ' . $detail;
+                }
+                throw new RequestException($message);
+            }
+
+            if (!array_key_exists('object', $response) || $response['object'] === null) {
+                throw new RequestException('WDS API returned a successful status but no response object');
+            }
+        }
+
+        if (array_key_exists('responseStatusCode', $response) && (int)$response['responseStatusCode'] !== 0) {
+            throw new RequestException(
+                'WDS API response status code ' . $response['responseStatusCode'] . ' indicates a failure'
+            );
+        }
+
+        if (array_key_exists('object', $response) && is_array($response['object'])) {
+            $this->assertSuccessfulResponse($response['object']);
+        }
+
+        if (array_is_list($response)) {
+            foreach ($response as $item) {
+                if (is_array($item)) {
+                    $this->assertSuccessfulResponse($item);
+                }
+            }
+        }
     }
 }

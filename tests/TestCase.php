@@ -17,10 +17,18 @@ class TestCase extends PHPUnitTestCase
      */
     public function mockGuzzleClient(string $body, int $statusCode = 200): GuzzleClient
     {
-       $mock = MockHandler::createWithMiddleware([
+        return $this->mockGuzzleClientWithResponses([
             new Response($statusCode, [], $body)
         ]);
+    }
 
+    /**
+     * @param array<int, Response> $responses
+     * @return GuzzleClient
+     */
+    public function mockGuzzleClientWithResponses(array $responses): GuzzleClient
+    {
+        $mock = MockHandler::createWithMiddleware($responses);
         $handlerStack = HandlerStack::create($mock);
 
         return new GuzzleClient([

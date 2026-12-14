@@ -1,12 +1,13 @@
 <?php
 
+declare(strict_types=1);
+
 namespace SeanJA\StatsCanAPI\Responses\GetCubeMetadata;
 
 use DateTimeImmutable;
 use SeanJA\StatsCanAPI\Interfaces\Deserializable;
 use SeanJA\StatsCanAPI\Responses\ResponseInterface;
-use SeanJA\StatsCanAPI\ValueObjects\Coordinate;
-use SeanJA\StatsCanAPI\ValueObjects\Dimensions\Dimension;
+use SeanJA\StatsCanAPI\Support\ArrayDeserializer;
 use SeanJA\StatsCanAPI\ValueObjects\Dimensions\Dimensions;
 use SeanJA\StatsCanAPI\ValueObjects\ProductId;
 
@@ -39,21 +40,27 @@ class CubeMetadata implements ResponseInterface, Deserializable
 
     #[\Override] public static function fromResponse(array $response): static
     {
-        return self::deserialize($response[0]['object']);
+        return static::deserialize($response[0]['object']);
     }
 
     #[\Override] public static function deserialize(array $data): static
     {
-        $data['productId'] = new ProductId($data['productId']);
-        $data['cubeStartDate'] = new DateTimeImmutable($data['cubeStartDate']);
-        $data['cubeEndDate'] = new DateTimeImmutable($data['cubeEndDate']);
-        $data['releaseTime'] = new DateTimeImmutable($data['releaseTime']);
-        $data['dimension'] = new Dimensions(
-            array_map(function ($data) {
-                return Dimension::deserialize($data);
-            }, $data['dimension'])
-        );
+        $data['responseStatusCode'] = (int)$data['responseStatusCode'];
+        $data['productId'] = new ProductId((int)$data['productId']);
+        $data['cubeStartDate'] = new DateTimeImmutable((string)$data['cubeStartDate']);
+        $data['cubeEndDate'] = new DateTimeImmutable((string)$data['cubeEndDate']);
+        $data['releaseTime'] = new DateTimeImmutable((string)$data['releaseTime']);
+        $data['frequencyCode'] = (int)$data['frequencyCode'];
+        $data['nbSeriesCube'] = (int)$data['nbSeriesCube'];
+        $data['nbDatapointsCube'] = (int)$data['nbDatapointsCube'];
+        $data['archiveStatusCode'] = (int)$data['archiveStatusCode'];
+        $data['subjectCode'] = (array)($data['subjectCode'] ?? []);
+        $data['surveyCode'] = (array)($data['surveyCode'] ?? []);
+        $data['footnote'] = (array)($data['footnote'] ?? []);
+        $data['correctionFootnote'] = (array)($data['correctionFootnote'] ?? []);
+        $data['correction'] = (array)($data['correction'] ?? []);
+        $data['dimension'] = Dimensions::deserialize($data['dimension'] ?? []);
 
-        return new static(...$data);
+        return new static(...ArrayDeserializer::filterConstructorArgs(static::class, $data));
     }
 }

@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace SeanJA\StatsCanAPI\Responses\GetBulkVectorDataByRange;
 
 use Ramsey\Collection\AbstractCollection;
@@ -16,7 +18,7 @@ class BulkVectorDataByRange extends AbstractCollection implements ResponseInterf
     {
         return new static(
             array_map(function ($data) {
-                $data['object']['vectorDataPoints'] = $data['object']['vectorDataPoint'];
+                $data['object']['vectorDataPoints'] = $data['object']['vectorDataPoint'] ?? [];
                 unset($data['object']['vectorDataPoint']);
                 return VectorDataByRange::deserialize($data['object']);
             }, $response)

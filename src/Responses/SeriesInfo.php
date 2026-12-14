@@ -1,8 +1,11 @@
 <?php
 
+declare(strict_types=1);
+
 namespace SeanJA\StatsCanAPI\Responses;
 
 use SeanJA\StatsCanAPI\Interfaces\Deserializable;
+use SeanJA\StatsCanAPI\Support\ArrayDeserializer;
 use SeanJA\StatsCanAPI\ValueObjects\Coordinate;
 use SeanJA\StatsCanAPI\ValueObjects\ProductId;
 
@@ -28,8 +31,8 @@ abstract class SeriesInfo implements Deserializable, ResponseInterface
     {
         $object = $response[0]['object'];
         // normalize the data
-        $object['seriesTitleEn'] = $object['SeriesTitleEn'];
-        $object['seriesTitleFr'] = $object['SeriesTitleFr'];
+        $object['seriesTitleEn'] = $object['SeriesTitleEn'] ?? null;
+        $object['seriesTitleFr'] = $object['SeriesTitleFr'] ?? null;
         unset(
             $object['SeriesTitleEn'],
             $object['SeriesTitleFr']
@@ -40,8 +43,15 @@ abstract class SeriesInfo implements Deserializable, ResponseInterface
 
     #[\Override] public static function deserialize(array $data): static
     {
+        $data['responseStatusCode'] = (int)$data['responseStatusCode'];
         $data['coordinate'] = Coordinate::deserialize($data['coordinate']);
-        $data['productId'] = new ProductId($data['productId']);
-        return new static(...$data);
+        $data['productId'] = new ProductId((int)$data['productId']);
+        $data['vectorId'] = (int)$data['vectorId'];
+        foreach (['frequencyCode', 'scalarFactorCode', 'decimals', 'terminated', 'memberUomCode'] as $field) {
+            if (array_key_exists($field, $data) && $data[$field] !== null) {
+                $data[$field] = (int)$data[$field];
+            }
+        }
+        return new static(...ArrayDeserializer::filterConstructorArgs(static::class, $data));
     }
 }

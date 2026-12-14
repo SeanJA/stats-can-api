@@ -31,7 +31,12 @@ foreach ($metrics as $metric) {
 }
 
 $coverage = round($checkedElements / $totalElements, 3) * 100;
-echo "::set-output name=coverage_percent::$coverage" . PHP_EOL;
+$githubOutput = getenv('GITHUB_OUTPUT');
+if (is_string($githubOutput) && $githubOutput !== '') {
+    file_put_contents($githubOutput, "coverage_percent={$coverage}" . PHP_EOL, FILE_APPEND);
+} else {
+    echo "coverage_percent={$coverage}" . PHP_EOL;
+}
 
 if ($coverage < $percentage) {
     echo "::error::Code Coverage is $coverage%, which is below the accepted $percentage%." . PHP_EOL;

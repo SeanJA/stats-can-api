@@ -1,8 +1,11 @@
 <?php
 
+declare(strict_types=1);
+
 namespace SeanJA\StatsCanAPI\Responses\GetCodeSets\ClassificationTypes;
 
 use SeanJA\StatsCanAPI\Interfaces\Deserializable;
+use SeanJA\StatsCanAPI\Support\ArrayDeserializer;
 
 class ClassificationType implements Deserializable
 {
@@ -16,6 +19,9 @@ class ClassificationType implements Deserializable
 
     #[\Override] public static function deserialize(array $data): static
     {
-        return new static(...$data);
+        $data['classificationTypeCode'] = (int)$data['classificationTypeCode'];
+        $data['classificationTypeEn'] = (string)$data['classificationTypeEn'];
+        $data['classificationTypeFr'] = (string)$data['classificationTypeFr'];
+        return new static(...ArrayDeserializer::filterConstructorArgs(static::class, $data));
     }
 }

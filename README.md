@@ -5,7 +5,6 @@ Example of usage to retrieve the latest average price of gas for all of Canada:
 
 ```php
 use GuzzleHttp\Client as GuzzleClient;
-use GuzzleHttp\RequestOptions;
 use SeanJA\StatsCanAPI\Client;
 use SeanJA\StatsCanAPI\ValueObjects\Coordinate;
 use SeanJA\StatsCanAPI\ValueObjects\Dimensions\Member;
@@ -15,12 +14,15 @@ use Symfony\Component\Cache\Adapter\FilesystemAdapter;
 
 require __DIR__ . '/vendor/autoload.php';
 
+// If PHP has no curl.cainfo/openssl.cafile configured (common on Windows),
+// point Guzzle at a CA bundle via CURL_CA_BUNDLE / SSL_CERT_FILE or
+// ['verify' => '/path/to/cacert.pem']. Do not disable TLS verification.
+$caBundle = getenv('CURL_CA_BUNDLE') ?: getenv('SSL_CERT_FILE');
+$guzzleOptions = is_string($caBundle) && $caBundle !== '' ? ['verify' => $caBundle] : [];
+
 // setup the client
 $client = new Client(
-    guzzle: new GuzzleClient([
-        // unclear if this is an issue with windows or the api endpoints
-        RequestOptions::VERIFY => false
-    ]),
+    guzzle: new GuzzleClient($guzzleOptions),
     cache: new FilesystemAdapter('', 0, __DIR__ . '/cache')
 );
 
@@ -32,7 +34,7 @@ class StatsCanLatestAverageGasPriceService
     {
     }
 
-    public function getLatestGasPriceForArea(GeographyEnum $geography): int
+    public function getLatestGasPriceForArea(GeographyEnum $geography): ?string
     {
         $productId = ProductIdEnum::MONTHLY_AVERAGE_RETAIL_PRICES_FOR_GASOLINE_AND_FUEL_OIL_BY_GEOGRAPHY;
         // get the data for this specific product
@@ -59,6 +61,10 @@ class StatsCanLatestAverageGasPriceService
             }
         }
 
+        if($areaMember === null || $fuelTypeMember === null){
+            throw new \RuntimeException('Could not find the requested geography or fuel type in the cube metadata');
+        }
+
         //setup the coordinate you want to query for
         $coordinate = new Coordinate();
         // the first dimension is the area
@@ -73,7 +79,7 @@ class StatsCanLatestAverageGasPriceService
             1
         );
 
-        return $data2->vectorDataPoints[0]->value;
+        return $data2->vectorDataPoints[0]->value ?? null;
     }
 }
 

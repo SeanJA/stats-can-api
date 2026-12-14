@@ -1,8 +1,11 @@
 <?php
 
+declare(strict_types=1);
+
 namespace SeanJA\StatsCanAPI\Responses\GetCodeSets\Symbols;
 
 use SeanJA\StatsCanAPI\Interfaces\Deserializable;
+use SeanJA\StatsCanAPI\Support\ArrayDeserializer;
 
 class Symbol implements Deserializable
 {
@@ -18,6 +21,11 @@ class Symbol implements Deserializable
 
     #[\Override] public static function deserialize(array $data): static
     {
-        return new static(...$data);
+        $data['symbolCode'] = (int)$data['symbolCode'];
+        $data['symbolRepresentationEn'] = isset($data['symbolRepresentationEn']) ? (string)$data['symbolRepresentationEn'] : null;
+        $data['symbolRepresentationFr'] = isset($data['symbolRepresentationFr']) ? (string)$data['symbolRepresentationFr'] : null;
+        $data['symbolDescEn'] = (string)$data['symbolDescEn'];
+        $data['symbolDescFr'] = (string)$data['symbolDescFr'];
+        return new static(...ArrayDeserializer::filterConstructorArgs(static::class, $data));
     }
 }

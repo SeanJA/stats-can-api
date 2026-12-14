@@ -1,8 +1,11 @@
 <?php
 
+declare(strict_types=1);
+
 namespace SeanJA\StatsCanAPI\ValueObjects\VectorDataPoints;
 
 use SeanJA\StatsCanAPI\Interfaces\Deserializable;
+use SeanJA\StatsCanAPI\Support\ArrayDeserializer;
 
 class VectorDataPoint implements Deserializable
 {
@@ -25,12 +28,13 @@ class VectorDataPoint implements Deserializable
 
     #[\Override] public static function deserialize(array $data): static
     {
-        $data['refPer'] = new \DateTimeImmutable($data['refPer']);
-        $data['refPerRaw'] = new \DateTimeImmutable($data['refPerRaw']);
-        $data['refPer2'] = $data['refPer2'] ? new \DateTimeImmutable($data['refPer2']) : null;
-        $data['refPerRaw2'] = $data['refPerRaw2'] ? new \DateTimeImmutable($data['refPerRaw2']) : null;
-        $data['releaseTime'] = new \DateTimeImmutable($data['releaseTime']);
+        $data['refPer'] = new \DateTimeImmutable((string)$data['refPer']);
+        $data['refPerRaw'] = new \DateTimeImmutable((string)$data['refPerRaw']);
+        $data['refPer2'] = !empty($data['refPer2']) ? new \DateTimeImmutable((string)$data['refPer2']) : null;
+        $data['refPerRaw2'] = !empty($data['refPerRaw2']) ? new \DateTimeImmutable((string)$data['refPerRaw2']) : null;
+        $data['releaseTime'] = new \DateTimeImmutable((string)$data['releaseTime']);
+        $data['value'] = isset($data['value']) ? (string)$data['value'] : null;
 
-        return new static(...$data);
+        return new static(...ArrayDeserializer::filterConstructorArgs(static::class, $data));
     }
 }
