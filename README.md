@@ -1,3 +1,5 @@
+[![CI](https://github.com/SeanJA/stats-can-api/actions/workflows/ci.yml/badge.svg)](https://github.com/SeanJA/stats-can-api/actions/workflows/ci.yml)
+
 Implementation of the [Web Data Service (WDS)](https://www.statcan.gc.ca/en/developers/wds/user-guide) api
 
 Example of usage to retrieve the latest average price of gas for all of Canada:
